@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Wirtualny Budynek AR (GPS)</title>
+    
+    <!-- Biblioteka A-Frame 1.3.0 (najbardziej stabilna dla AR.js) -->
+    <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+    <!-- Rozszerzenie AR.js z obsługą nowego modułu GPS (gps-new-camera) -->
+    <script type="text/javascript" src="https://raw.githack.com/AR-js-org/AR.js/3.4.5/three.js/build/ar-threex-location-only.js"></script>
+    <script type="text/javascript" src="https://raw.githack.com/AR-js-org/AR.js/3.4.5/aframe/build/aframe-ar.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: sans-serif;
+        }
+        /* Nakładka diagnostyczna na dole ekranu */
+        #hud {
+            position: fixed;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.78);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            z-index: 9999;
+            text-align: center;
+            width: 88%;
+            max-width: 420px;
+            pointer-events: none;
+        }
+        #status-gps {
+            color: #ffcc00;
+            font-weight: bold;
+        }
+        .subinfo {
+            font-size: 11px;
+            margin-top: 4px;
+            color: #ccc;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="hud">
+        <div>Status GPS: <span id="status-gps">Szukanie satelitów...</span></div>
+        <div id="coords" class="subinfo">Cel: 51.033483, 15.824001 — wyjdź na otwartą przestrzeń</div>
+    </div>
+
+    <!-- Scena AR -->
+    <a-scene
+        vr-mode-ui="enabled: false"
+        arjs="sourceType: webcam; videoTexture: true; debugUIEnabled: false;"
+        renderer="antialias: true; alpha: true"
+    >
+        <!-- Kamera z obsługą GPS i kompasu -->
+        <a-camera id="kamera-ar" gps-new-camera="gpsMinDistance: 2; gpsTimeInterval: 1000"></a-camera>
+
+        <!-- Kontener na model 3D ustawiony na podanych współrzędnych -->
+        <a-entity
+            id="obiekt-ar"
+            gps-new-entity-place="latitude: 51.033483; longitude: 15.824001;"
+            scale="1 1 1"
+            rotation="0 0 0"
+            position="0 0 0"
+        >
+            <!-- Plik modelu 3D w formacie GLB wgrany obok index.html na GitHub -->
+            <a-entity gltf-model="url(budynek.glb)"></a-entity>
+            
+            <!-- Opcjonalny sześcian pomocniczy do testów (usuń go, gdy model się wczyta) -->
+            <!-- <a-box color="red" scale="2 2 2" position="0 1 0"></a-box> -->
+        </a-entity>
+    </a-scene>
+
+    <script>
+        window.addEventListener('load', () => {
+            const statusEl = document.getElementById('status-gps');
+            const coordsEl = document.getElementById('coords');
+            const cameraEl = document.getElementById('kamera-ar');
+
+            // Nasłuchiwanie aktualizacji pozycji GPS z kamery AR.js
+            cameraEl.addEventListener('gps-camera-update-position', (e) => {
+                const lat = e.detail.position.latitude.toFixed(6);
+                const lon = e.detail.position.longitude.toFixed(6);
+                
+                statusEl.textContent = 'Zablokowano (OK)';
+                statusEl.style.color = '#4caf50';
+                coordsEl.textContent = `Ty: ${lat}, ${lon} | Cel: 51.585223, 15.326041`;
+            });
+
+            // Obsługa błędów GPS (np. brak uprawnień)
+            navigator.geolocation.getCurrentPosition(
+                () => {},
+                (err) => {
+                    statusEl.textContent = 'Błąd uprawnień GPS';
+                    statusEl.style.color = '#f44336';
+                    coordsEl.textContent = 'Włącz lokalizację dla przeglądarki (HTTPS)';
+                },
+                { enableHighAccuracy: true }
+            );
+        });
+    </script>
+</body>
+</html>
